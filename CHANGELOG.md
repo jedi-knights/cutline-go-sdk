@@ -21,6 +21,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - People coverage: `People.Journey`, `People.JourneyByID`.
 - Brackets coverage: `Brackets.Tournament`, `Brackets.Projected`.
 - Broadcasts coverage: `Broadcasts.Day`.
+- Commitments coverage: `Commitments.List`, `Commitments.Get` — college-athlete
+  recruiting commitments (Developer+ endpoint group). Server surfaces rows with
+  `confidence >= 0.7` and `verification_status != "rejected"`; the SDK does
+  not re-filter.
 - Error predicates: `IsNotFound`, `IsPaymentRequired`, `IsOutOfScope`,
   `IsRateLimited`.
 - `examples/basic` demonstrating the typed-error branch set.

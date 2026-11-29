@@ -35,3 +35,8 @@ type BracketsService struct{ c *Client }
 // BroadcastsService accesses broadcast / streaming metadata for scheduled games.
 // Obtain it from Client.Broadcasts.
 type BroadcastsService struct{ c *Client }
+
+// CommitmentsService accesses college-athlete recruiting commitments —
+// seed-driven at day-one (D1 WSOC), Twitter + LLM extractor in later
+// phases. Developer+ endpoint group. Obtain it from Client.Commitments.
+type CommitmentsService struct{ c *Client }

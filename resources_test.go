@@ -254,6 +254,44 @@ func TestResources_PathsAndMethods(t *testing.T) {
 			wantPath:   "/v1/broadcasts/soccer-women/d1/2026/10/29",
 			wantQuery:  "",
 		},
+		{
+			name: "Commitments.List empty filter",
+			body: `{"count":0,"commitments":[]}`,
+			call: func(ctx context.Context, c *Client) error {
+				_, err := c.Commitments.List(ctx, CommitmentsListParams{})
+				return err
+			},
+			wantMethod: http.MethodGet,
+			wantPath:   "/v1/commitments",
+			wantQuery:  "",
+		},
+		{
+			name: "Commitments.List with sport + class_year + limit",
+			body: `{"count":0,"commitments":[]}`,
+			call: func(ctx context.Context, c *Client) error {
+				_, err := c.Commitments.List(ctx, CommitmentsListParams{
+					Sport:     "soccer-women",
+					Division:  "d1",
+					ClassYear: 2027,
+					Limit:     25,
+				})
+				return err
+			},
+			wantMethod: http.MethodGet,
+			wantPath:   "/v1/commitments",
+			wantQuery:  "class_year=2027&division=d1&limit=25&sport=soccer-women",
+		},
+		{
+			name: "Commitments.Get",
+			body: `{"id":"seed:x","rawPostId":"seed:x","athleteName":"X","sport":"soccer-women","confidence":0.9,"verificationStatus":"verified"}`,
+			call: func(ctx context.Context, c *Client) error {
+				_, err := c.Commitments.Get(ctx, "seed:alice-stanford-2027")
+				return err
+			},
+			wantMethod: http.MethodGet,
+			wantPath:   "/v1/commitments/seed:alice-stanford-2027",
+			wantQuery:  "",
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -318,6 +356,7 @@ func TestResources_InvalidArgRejectedBeforeNetwork(t *testing.T) {
 			_, e := c.Broadcasts.Day(ctx, ScoreboardParams{Division: "d1", Year: 2026, Month: 10, Day: 29})
 			return e
 		},
+		"Commitments.Get empty id": func() error { _, e := c.Commitments.Get(ctx, ""); return e },
 	}
 	for name, invoke := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -361,6 +400,66 @@ func TestResources_DecodesTypedResponse(t *testing.T) {
 	}
 	if got.Standings[0].RPI < 0.55 || got.Standings[0].RPI > 0.57 {
 		t.Errorf("Standings[0].RPI = %v, want ~0.56", got.Standings[0].RPI)
+	}
+}
+
+// TestResources_CommitmentsDecodesNullables asserts the Commitment wire
+// shape round-trips through the typed struct — pointer fields distinguish
+// an absent key from an empty string, which the LLM extractor relies on.
+func TestResources_CommitmentsDecodesNullables(t *testing.T) {
+	t.Parallel()
+	body := `{
+		"count": 1,
+		"commitments": [
+			{
+				"id": "seed:alice-stanford-2027",
+				"rawPostId": "seed:alice-stanford-2027",
+				"athleteName": "Alice Smith",
+				"sport": "soccer-women",
+				"division": "d1",
+				"position": "Forward",
+				"classYear": 2027,
+				"gender": "female",
+				"targetProgramSlug": "stanford",
+				"targetDisplayName": "Stanford Cardinal",
+				"highSchool": null,
+				"location": null,
+				"confidence": 0.95,
+				"verificationStatus": "verified",
+				"committedAt": "2026-11-01T18:00:00Z"
+			}
+		]
+	}`
+	r := newRecordingServer(t, body)
+	c := newServiceClient(t, r.srv.URL)
+	got, err := c.Commitments.List(context.Background(), CommitmentsListParams{Sport: "soccer-women"})
+	if err != nil {
+		t.Fatalf("Commitments.List: %v", err)
+	}
+	if got.Count != 1 || len(got.Commitments) != 1 {
+		t.Fatalf("response shape = %+v, want count 1 with 1 row", got)
+	}
+	row := got.Commitments[0]
+	if row.ID != "seed:alice-stanford-2027" {
+		t.Errorf("ID = %q", row.ID)
+	}
+	if row.TargetProgramSlug == nil || *row.TargetProgramSlug != "stanford" {
+		t.Errorf("TargetProgramSlug = %v, want stanford", row.TargetProgramSlug)
+	}
+	if row.TargetDisplayName == nil || *row.TargetDisplayName != "Stanford Cardinal" {
+		t.Errorf("TargetDisplayName = %v, want Stanford Cardinal", row.TargetDisplayName)
+	}
+	if row.HighSchool != nil {
+		t.Errorf("HighSchool = %v, want nil (JSON null)", row.HighSchool)
+	}
+	if row.ClassYear == nil || *row.ClassYear != 2027 {
+		t.Errorf("ClassYear = %v, want 2027", row.ClassYear)
+	}
+	if row.Confidence != 0.95 {
+		t.Errorf("Confidence = %v, want 0.95", row.Confidence)
+	}
+	if row.CommittedAt == nil || *row.CommittedAt != "2026-11-01T18:00:00Z" {
+		t.Errorf("CommittedAt = %v, want 2026-11-01T18:00:00Z", row.CommittedAt)
 	}
 }
 
