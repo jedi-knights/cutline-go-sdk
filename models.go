@@ -218,3 +218,37 @@ type Broadcast struct {
 	Channel string `json:"broadcast,omitempty"`
 	URL     string `json:"broadcastUrl,omitempty"`
 }
+
+// CommitmentsList is the response from GET /v1/commitments.
+type CommitmentsList struct {
+	Count       int          `json:"count"`
+	Commitments []Commitment `json:"commitments"`
+}
+
+// Commitment is one structured college-athlete recruiting commitment,
+// as surfaced by GET /v1/commitments and GET /v1/commitments/{id}.
+// Pointer fields mirror nullable columns on the server — nil means
+// "unset", distinct from empty string.
+type Commitment struct {
+	ID                string  `json:"id"`
+	RawPostID         string  `json:"rawPostId"`
+	AthleteName       string  `json:"athleteName"`
+	Sport             string  `json:"sport"`
+	Division          *string `json:"division"`
+	Position          *string `json:"position"`
+	ClassYear         *int16  `json:"classYear"`
+	Gender            *string `json:"gender"`
+	TargetProgramSlug *string `json:"targetProgramSlug"`
+	// TargetDisplayName is hydrated from commitments.target_directory
+	// (see the server's phase-2 projection). Nil when the extraction
+	// has not yet resolved to a known program.
+	TargetDisplayName  *string `json:"targetDisplayName"`
+	HighSchool         *string `json:"highSchool"`
+	Location           *string `json:"location"`
+	Confidence         float32 `json:"confidence"`
+	VerificationStatus string  `json:"verificationStatus"`
+	// CommittedAt is an RFC3339 timestamp or nil. Kept as string to
+	// mirror the SDK's existing wire-level stance (see Game.Date);
+	// callers parse via time.Parse(time.RFC3339, …) when needed.
+	CommittedAt *string `json:"committedAt"`
+}

@@ -41,6 +41,7 @@ type Client struct {
 	People      *PeopleService
 	Brackets    *BracketsService
 	Broadcasts  *BroadcastsService
+	Commitments *CommitmentsService
 
 	apiKey     string
 	baseURL    string
@@ -75,6 +76,7 @@ func NewClient(opts ...Option) (*Client, error) {
 	c.People = &PeopleService{c: c}
 	c.Brackets = &BracketsService{c: c}
 	c.Broadcasts = &BroadcastsService{c: c}
+	c.Commitments = &CommitmentsService{c: c}
 	return c, nil
 }
 

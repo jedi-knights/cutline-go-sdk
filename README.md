@@ -62,6 +62,7 @@ Each resource is a field on the Client. Methods take `context.Context` first and
 | [`client.People`](people.go) | `Journey(ctx, slug)`, `JourneyByID(ctx, id)` | Pro |
 | [`client.Brackets`](brackets.go) | `Tournament(ctx, BracketParams)`, `Projected(ctx, BracketParams)` | Pro |
 | [`client.Broadcasts`](broadcasts.go) | `Day(ctx, ScoreboardParams)` | Pro |
+| [`client.Commitments`](commitments.go) | `List(ctx, CommitmentsListParams)`, `Get(ctx, id)` | Developer |
 
 Calling a method outside your plan returns an `*APIError` with status 403 — check it with `cutline.IsOutOfScope(err)`.
 
